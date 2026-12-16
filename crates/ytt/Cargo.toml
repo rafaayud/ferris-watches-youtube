@@ -1,0 +1,19 @@
+# Composition root plus the driving adapters (CLI, HTTP, MCP).
+[package]
+name = "ytt"
+version.workspace = true
+license.workspace = true
+edition.workspace = true
+
+[features]
+metal = ["ytt-adapters/metal"]
+
+[dependencies]
+anyhow.workspace = true
+axum = "0.8"
+serde.workspace = true
+serde_json.workspace = true
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "sync", "time"] }
+tower-http = { version = "0.7", features = ["fs"] }
+ytt-adapters.workspace = true
+ytt-core.workspace = true

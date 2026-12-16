@@ -7,7 +7,7 @@ services:
     volumes:
       - ./models:/models:ro
       - type: bind
-        source: &transcripts "${TRANSCRIPTS_DIR:-${HOME:-${USERPROFILE:?Set TRANSCRIPTS_DIR}}/youtube-transcripts}"
+        source: &transcripts "${TRANSCRIPTS_DIR:-${HOME:-${USERPROFILE:-./transcripts}}/youtube-transcripts}"
         target: /data
     environment:
       # Paths in API/MCP answers point here, so host-side agents can open the files.

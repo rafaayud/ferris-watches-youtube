@@ -96,7 +96,7 @@ Set `PDF_FONT` to an installed font that covers the language of the recording. P
 ## Docker
 
 Compose saves transcripts in `youtube-transcripts` under `HOME`, falling back to `USERPROFILE` on Windows when `HOME` is unset or empty.
-Set `TRANSCRIPTS_DIR` to an absolute path to override this location or when neither variable is available.
+If neither variable is available, Compose uses `./transcripts/youtube-transcripts` in the project. Set `TRANSCRIPTS_DIR` to an absolute path to override any default.
 
 For videos that need speech recognition, [download the model](#set-up-speech-recognition) into `models/` first. Docker on macOS uses the CPU. Use the native build for Metal.
 

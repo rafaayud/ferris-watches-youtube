@@ -57,29 +57,26 @@ def check(smoke):
             child = {**env, **settings}
             config = subprocess.run(compose + ["config", "--format", "json"],
                                     env=child, capture_output=True)
-            if expected is None:
-                if not config.returncode or b"TRANSCRIPTS_DIR" not in config.stderr:
-                    raise RuntimeError(f"{label} should require an output path")
-            else:
-                if config.returncode:
-                    raise RuntimeError(config.stderr.decode(errors="replace"))
-                service = json.loads(config.stdout)["services"]["ytt"]
-                mount, = [v for v in service["volumes"] if v["target"] == "/data"]
-                reported = Path(service["environment"]["HOST_DATA_DIR"])
-                if mount["type"] != "bind" or Path(mount["source"]) != expected or reported != expected:
-                    raise RuntimeError(f"{label} expected {expected}, got {mount} and {reported}")
-                if write and smoke:
-                    if sys.platform == "linux":
-                        expected.mkdir(parents=True, exist_ok=True)
-                    subprocess.run(compose + ["run", "--rm", "-T", "--no-deps",
-                                   "--entrypoint", "/bin/sh", "ytt", "-s"],
-                                   env=child, input=SAMPLE.encode(), check=True)
-                    output = expected / "lesson"
-                    if "Hello Ferris" not in (output / "transcript.md").read_text(encoding="utf-8"):
-                        raise RuntimeError(f"{label} missing caption text")
-                    if not (output / "transcript.pdf").read_bytes().startswith(b"%PDF-"):
-                        raise RuntimeError(f"{label} missing PDF")
-                    print(f"PASS {label} wrote Markdown and PDF", flush=True)
+            if config.returncode:
+                raise RuntimeError(config.stderr.decode(errors="replace"))
+            service = json.loads(config.stdout)["services"]["ytt"]
+            mount, = [v for v in service["volumes"] if v["target"] == "/data"]
+            reported = Path(service["environment"]["HOST_DATA_DIR"])
+            if (mount["type"] != "bind" or Path(mount["source"]).resolve() != expected.resolve()
+                    or reported != expected):
+                raise RuntimeError(f"{label} expected {expected}, got {mount} and {reported}")
+            if write and smoke:
+                if sys.platform == "linux":
+                    expected.mkdir(parents=True, exist_ok=True)
+                subprocess.run(compose + ["run", "--rm", "-T", "--no-deps",
+                               "--entrypoint", "/bin/sh", "ytt", "-s"],
+                               env=child, input=SAMPLE.encode(), check=True)
+                output = expected / "lesson"
+                if "Hello Ferris" not in (output / "transcript.md").read_text(encoding="utf-8"):
+                    raise RuntimeError(f"{label} missing caption text")
+                if not (output / "transcript.pdf").read_bytes().startswith(b"%PDF-"):
+                    raise RuntimeError(f"{label} missing PDF")
+                print(f"PASS {label} wrote Markdown and PDF", flush=True)
             print(f"PASS {label}", flush=True)
 
         home, profile, custom = base / "Home", base / "Profile", base / "Vídeos de clase"
@@ -90,7 +87,10 @@ def check(smoke):
         verify("HOME priority", both, home / "youtube-transcripts")
         verify("custom directory", {**both, "TRANSCRIPTS_DIR": str(custom)}, custom, True)
         verify("custom without home", {"TRANSCRIPTS_DIR": str(custom)}, custom)
-        verify("no directory", {}, None)
+        verify("HOME only", {"HOME": str(home)}, home / "youtube-transcripts")
+        fallback = Path("transcripts") / "youtube-transcripts"
+        verify("project fallback", {}, fallback)
+        verify("empty variables", {"HOME": "", "USERPROFILE": "", "TRANSCRIPTS_DIR": ""}, fallback)
 
 
 if __name__ == "__main__":

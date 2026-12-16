@@ -6,9 +6,11 @@ services:
     ports: ["127.0.0.1:${YTT_PORT:-8790}:8787"]
     volumes:
       - ./models:/models:ro
-      - ${TRANSCRIPTS_DIR:-${HOME}/youtube-transcripts}:/data
+      - type: bind
+        source: &transcripts "${TRANSCRIPTS_DIR:-${HOME:-${USERPROFILE:?Set TRANSCRIPTS_DIR}}/youtube-transcripts}"
+        target: /data
     environment:
       # Paths in API/MCP answers point here, so host-side agents can open the files.
-      HOST_DATA_DIR: ${TRANSCRIPTS_DIR:-${HOME}/youtube-transcripts}
+      HOST_DATA_DIR: *transcripts
       WHISPER_THREADS: ${WHISPER_THREADS:-}
     restart: unless-stopped

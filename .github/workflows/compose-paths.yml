@@ -1,0 +1,36 @@
+name: Verify Compose transcript paths
+
+on:
+  push:
+    branches: [verify/compose-windows-home]
+
+permissions:
+  contents: read
+
+jobs:
+  paths:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Show macOS version and install standalone Compose
+        if: runner.os == 'macOS'
+        run: |
+          sw_vers
+          uname -m
+          brew install docker-compose
+      - name: Check Windows home folder and custom paths
+        if: runner.os == 'Windows'
+        run: python tests/compose_paths.py
+      - name: Check macOS home folder and custom paths
+        if: runner.os == 'macOS'
+        run: python3 tests/compose_paths.py
+      - name: Check Linux paths and generate Markdown and PDF from local captions
+        if: runner.os == 'Linux'
+        run: python3 tests/compose_paths.py --smoke
